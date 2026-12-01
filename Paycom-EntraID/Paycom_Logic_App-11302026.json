@@ -1,0 +1,1052 @@
+{
+    "definition": {
+        "metadata": {
+            "notes": {}
+        },
+        "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+        "contentVersion": "1.0.0.0",
+        "triggers": {
+            "When_an_HTTP_request_is_received": {
+                "type": "Request",
+                "kind": "Http",
+                "inputs": {
+                    "schema": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "employee_code": {
+                                    "type": "string"
+                                },
+                                "employee_status": {
+                                    "type": "string"
+                                },
+                                "firstname": {
+                                    "type": "string"
+                                },
+                                "middlename": {
+                                    "type": "string"
+                                },
+                                "lastname": {
+                                    "type": "string"
+                                },
+                                "work_email": {
+                                    "type": "string"
+                                },
+                                "hire_date": {
+                                    "type": "string"
+                                },
+                                "rehire_date": {},
+                                "termination_date": {},
+                                "department_code": {
+                                    "type": "string"
+                                },
+                                "department_description": {
+                                    "type": "string"
+                                },
+                                "position_code": {
+                                    "type": "string"
+                                },
+                                "position_title": {
+                                    "type": "string"
+                                },
+                                "supervisor_primary_code": {
+                                    "type": "string"
+                                },
+                                "cat1desc": {
+                                    "type": "string"
+                                },
+                                "location": {
+                                    "type": "string"
+                                },
+                                "cat3": {
+                                    "type": "string"
+                                },
+                                "country_paid_in": {
+                                    "type": "string"
+                                },
+                                "supervisor_primary_work_email": {
+                                    "type": "string"
+                                },
+                                "_last_changed_at": {
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "employee_code",
+                                "employee_status",
+                                "firstname",
+                                "middlename",
+                                "lastname",
+                                "work_email",
+                                "hire_date",
+                                "rehire_date",
+                                "termination_date",
+                                "department_code",
+                                "department_description",
+                                "position_code",
+                                "position_title",
+                                "supervisor_primary_code",
+                                "cat1desc",
+                                "location",
+                                "cat3",
+                                "country_paid_in",
+                                "supervisor_primary_work_email",
+                                "_last_changed_at"
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "actions": {
+            "Provision_User_Details": {
+                "type": "Http",
+                "inputs": {
+                    "uri": "https://graph.microsoft.com/v1.0/servicePrincipals/5df0722e-bbcd-4cf3-a801-c8d67db21394/synchronization/jobs/API2AAD.47bf1278abdb470ab09eb69052459de2.baa85dab-1717-4238-af36-3f2a8263e26b/bulkUpload",
+                    "method": "POST",
+                    "headers": {
+                        "Content-Type": "application/scim+json"
+                    },
+                    "body": {
+                        "schemas": [
+                            "urn:ietf:params:scim:api:messages:2.0:BulkRequest"
+                        ],
+                        "Operations": "@variables('ProvisionOperations')",
+                        "failOnErrors": null
+                    },
+                    "authentication": {
+                        "type": "ManagedServiceIdentity",
+                        "audience": "https://graph.microsoft.com"
+                    }
+                },
+                "runAfter": {
+                    "For_each": [
+                        "Succeeded"
+                    ]
+                },
+                "runtimeConfiguration": {
+                    "contentTransfer": {
+                        "transferMode": "Chunked"
+                    }
+                }
+            },
+            "DumpTrigger": {
+                "type": "Compose",
+                "inputs": "@string(triggerBody())",
+                "runAfter": {
+                    "Provision_User_Details": [
+                        "Succeeded"
+                    ]
+                }
+            },
+            "DebugOperations": {
+                "type": "Compose",
+                "inputs": "@body('Provision_User_Details')?['Operations']",
+                "runAfter": {
+                    "DumpTrigger": [
+                        "Succeeded"
+                    ]
+                }
+            },
+            "Compose_Users": {
+                "type": "Compose",
+                "inputs": {
+                    "schemas": [
+                        "urn:ietf:params:scim:api:messages:2.0:BulkRequest"
+                    ],
+                    "Operations": [
+                        {
+                            "method": "POST",
+                            "bulkId": "F011",
+                            "path": "/Users",
+                            "data": {
+                                "schemas": [
+                                    "urn:ietf:params:scim:schemas:core:2.0:User",
+                                    "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User",
+                                    "urn:ietf:params:scim:schemas:extension:elcarwash:1.0:User"
+                                ],
+                                "externalId": "R011",
+                                "urn:ietf:params:scim:schemas:extension:elcarwash:1.0:User": {
+                                    "employee_status": "L",
+                                    "firstname": "Ruby",
+                                    "middlename": "",
+                                    "lastname": "Test",
+                                    "work_email": "",
+                                    "hire_date": "2026-03-18T00:00:00-05:00",
+                                    "rehire_date": null,
+                                    "termination_date": null,
+                                    "department_code": "DEMOYA",
+                                    "department_description": "The De Moya Foundation",
+                                    "position_code": "553",
+                                    "position_title": "Car Wash Associate",
+                                    "supervisor_primary_code": "A3GU",
+                                    "cat1desc": "NATIONAL EXPRESS WASH HOLDCO LLC",
+                                    "location": "192-Port Orange - Florida",
+                                    "cat3": "192",
+                                    "country_paid_in": "United States of America",
+                                    "supervisor_primary_work_email": "hkaza@elcarwash.com",
+                                    "_last_changed_at": "2026-11-02T22:05:00.251Z"
+                                }
+                            }
+                        }
+                    ],
+                    "failOnErrors": null
+                },
+                "runAfter": {}
+            },
+            "Initialize_Global_Variables_": {
+                "type": "InitializeVariable",
+                "inputs": {
+                    "variables": [
+                        {
+                            "name": "FinalUPN",
+                            "type": "string"
+                        },
+                        {
+                            "name": "DuplicateCounter",
+                            "type": "integer",
+                            "value": 1
+                        },
+                        {
+                            "name": "MaxDuplicateUPNCounter",
+                            "type": "integer",
+                            "value": 30
+                        },
+                        {
+                            "name": "UserUPN",
+                            "type": "string"
+                        },
+                        {
+                            "name": "CandidateUPN",
+                            "type": "string",
+                            "value": ""
+                        },
+                        {
+                            "name": "UPNAvailable",
+                            "type": "boolean",
+                            "value": false
+                        },
+                        {
+                            "name": "ProvisionOperations",
+                            "type": "array",
+                            "value": []
+                        },
+                        {
+                            "name": "NewUsers",
+                            "type": "array",
+                            "value": []
+                        },
+                        {
+                            "name": "AssignedUPNs",
+                            "type": "array",
+                            "value": []
+                        }
+                    ]
+                },
+                "runAfter": {
+                    "Compose_Users": [
+                        "Succeeded"
+                    ]
+                }
+            },
+            "For_each": {
+                "type": "Foreach",
+                "foreach": "@body('Filter_Active_Employees')",
+                "actions": {
+                    "current_user": {
+                        "type": "Compose",
+                        "inputs": "@item()"
+                    },
+                    "Check_existing_user": {
+                        "type": "Http",
+                        "inputs": {
+                            "uri": "https://graph.microsoft.com/v1.0/users",
+                            "method": "GET",
+                            "queries": {
+                                "$filter": "employeeId eq '@{item()?['data']?['externalId']}'",
+                                "$select": "id,userPrincipalName,employeeId"
+                            },
+                            "authentication": {
+                                "type": "ManagedServiceIdentity",
+                                "audience": "https://graph.microsoft.com"
+                            }
+                        },
+                        "runAfter": {
+                            "current_user": [
+                                "Succeeded"
+                            ]
+                        },
+                        "runtimeConfiguration": {
+                            "contentTransfer": {
+                                "transferMode": "Chunked"
+                            }
+                        }
+                    },
+                    "Is_User_Exists": {
+                        "type": "If",
+                        "expression": {
+                            "and": [
+                                {
+                                    "greater": [
+                                        "@length(body('Check_existing_user')?['value'])",
+                                        0
+                                    ]
+                                }
+                            ]
+                        },
+                        "actions": {
+                            "Existing_user_found": {
+                                "type": "Compose",
+                                "inputs": "No action required"
+                            },
+                            "Append_Existing_User_Operation": {
+                                "type": "AppendToArrayVariable",
+                                "inputs": {
+                                    "name": "ProvisionOperations",
+                                    "value": "@item()"
+                                },
+                                "runAfter": {
+                                    "Existing_user_found": [
+                                        "Succeeded"
+                                    ]
+                                }
+                            }
+                        },
+                        "else": {
+                            "actions": {
+                                "New_User": {
+                                    "type": "Compose",
+                                    "inputs": "New User"
+                                },
+                                "Frontline_vs_Knowledge_Worker_Check": {
+                                    "type": "If",
+                                    "description": "Frontline = department_code FIELD or DEMOYA; all other departments = Knowledge worker",
+                                    "expression": {
+                                        "and": [
+                                            {
+                                                "equals": [
+                                                    "@contains(createArray('FIELD','DEMOYA'), toUpper(trim(coalesce(item()?['data']?['urn:ietf:params:scim:schemas:extension:elcarwash:1.0:User']?['department_code'], ''))))",
+                                                    true
+                                                ]
+                                            }
+                                        ]
+                                    },
+                                    "actions": {
+                                        "Frontline_Worker": {
+                                            "type": "Compose",
+                                            "inputs": "Frontline Worker"
+                                        },
+                                        "Generate_Frontline_UPN": {
+                                            "type": "Compose",
+                                            "description": "",
+                                            "inputs": "@concat(item()?['data']?['externalId'], '@elcarwash.com')",
+                                            "runAfter": {
+                                                "Frontline_Worker": [
+                                                    "Succeeded"
+                                                ]
+                                            }
+                                        },
+                                        "Initialize_Frontline_UPN": {
+                                            "type": "SetVariable",
+                                            "inputs": {
+                                                "name": "FinalUPN",
+                                                "value": "@{outputs('Generate_Frontline_UPN')}"
+                                            },
+                                            "runAfter": {
+                                                "Generate_Frontline_UPN": [
+                                                    "Succeeded"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "else": {
+                                        "actions": {
+                                            "Knowledge_Worker": {
+                                                "type": "Compose",
+                                                "inputs": "Knowledge Worker"
+                                            },
+                                            "CleanLastName": {
+                                                "type": "Compose",
+                                                "inputs": "@replace(replace(replace(replace(coalesce(item()?['data']?['urn:ietf:params:scim:schemas:extension:elcarwash:1.0:User']?['lastname'], ''), '''', ''), '-', ''), '.', ''), ' ', '')",
+                                                "runAfter": {
+                                                    "Knowledge_Worker": [
+                                                        "Succeeded"
+                                                    ]
+                                                }
+                                            },
+                                            "Generate_Knowledge_UPN": {
+                                                "type": "Compose",
+                                                "inputs": "@concat(toLower(substring(coalesce(item()?['data']?['urn:ietf:params:scim:schemas:extension:elcarwash:1.0:User']?['firstname'], 'X'), 0, 1)), toLower(outputs('CleanLastName')), '@elcarwash.com')",
+                                                "runAfter": {
+                                                    "CleanLastName": [
+                                                        "Succeeded"
+                                                    ]
+                                                }
+                                            },
+                                            "UPN_length": {
+                                                "type": "Compose",
+                                                "inputs": "@if(\n    greater(\n        length(\n            first(\n                split(\n                    outputs('Generate_Knowledge_UPN'),\n                    '@'\n                )\n            )\n        ),\n        40\n    ),\n    concat(\n        substring(\n            first(\n                split(\n                    outputs('Generate_Knowledge_UPN'),\n                    '@'\n                )\n            ),\n            0,\n            40\n        ),\n        '@elcarwash.com'\n    ),\n    outputs('Generate_Knowledge_UPN')\n)",
+                                                "runAfter": {
+                                                    "Generate_Knowledge_UPN": [
+                                                        "Succeeded"
+                                                    ]
+                                                }
+                                            },
+                                            "Initialize_UserUPN": {
+                                                "type": "SetVariable",
+                                                "inputs": {
+                                                    "name": "UserUPN",
+                                                    "value": "@{outputs('UPN_length')}"
+                                                },
+                                                "runAfter": {
+                                                    "UPN_length": [
+                                                        "Succeeded"
+                                                    ]
+                                                }
+                                            },
+                                            "Reset_CandidateUPN": {
+                                                "type": "SetVariable",
+                                                "inputs": {
+                                                    "name": "CandidateUPN",
+                                                    "value": "@variables('UserUPN')"
+                                                },
+                                                "runAfter": {
+                                                    "Initialize_UserUPN": [
+                                                        "Succeeded"
+                                                    ]
+                                                }
+                                            },
+                                            "Reset_DuplicateCounter": {
+                                                "type": "SetVariable",
+                                                "inputs": {
+                                                    "name": "DuplicateCounter",
+                                                    "value": 1
+                                                },
+                                                "runAfter": {
+                                                    "Reset_CandidateUPN": [
+                                                        "Succeeded"
+                                                    ]
+                                                }
+                                            },
+                                            "Reset_UPNAvailable": {
+                                                "type": "SetVariable",
+                                                "inputs": {
+                                                    "name": "UPNAvailable",
+                                                    "value": false
+                                                },
+                                                "runAfter": {
+                                                    "Reset_DuplicateCounter": [
+                                                        "Succeeded"
+                                                    ]
+                                                }
+                                            },
+                                            "Until_UPN_is_unique": {
+                                                "type": "Until",
+                                                "expression": "@or(equals(variables('UPNAvailable'), true), greaterOrEquals(variables('DuplicateCounter'), variables('MaxDuplicateUPNCounter')))",
+                                                "limit": {
+                                                    "count": 30,
+                                                    "timeout": "PT10M"
+                                                },
+                                                "actions": {
+                                                    "Check_UPN": {
+                                                        "type": "Http",
+                                                        "inputs": {
+                                                            "uri": "https://graph.microsoft.com/v1.0/users",
+                                                            "method": "GET",
+                                                            "queries": {
+                                                                "$filter": "userPrincipalName eq '@{replace(variables('CandidateUPN'), '''', '''''')}'",
+                                                                "$select": "id,userPrincipalName"
+                                                            },
+                                                            "authentication": {
+                                                                "type": "ManagedServiceIdentity",
+                                                                "audience": "https://graph.microsoft.com"
+                                                            }
+                                                        },
+                                                        "runtimeConfiguration": {
+                                                            "contentTransfer": {
+                                                                "transferMode": "Chunked"
+                                                            }
+                                                        }
+                                                    },
+                                                    "Is_UPN_Free": {
+                                                        "type": "If",
+                                                        "expression": {
+                                                            "and": [
+                                                                {
+                                                                    "equals": [
+                                                                        "@length(body('Check_UPN')?['value'])",
+                                                                        0
+                                                                    ]
+                                                                },
+                                                                {
+                                                                    "not": {
+                                                                        "contains": [
+                                                                            "@variables('AssignedUPNs')",
+                                                                            "@toLower(variables('CandidateUPN'))"
+                                                                        ]
+                                                                    }
+                                                                }
+                                                            ]
+                                                        },
+                                                        "actions": {
+                                                            "Mark_UPN_Available": {
+                                                                "type": "SetVariable",
+                                                                "inputs": {
+                                                                    "name": "UPNAvailable",
+                                                                    "value": true
+                                                                }
+                                                            }
+                                                        },
+                                                        "else": {
+                                                            "actions": {
+                                                                "Increment_DuplicateCounter": {
+                                                                    "type": "IncrementVariable",
+                                                                    "inputs": {
+                                                                        "name": "DuplicateCounter",
+                                                                        "value": 1
+                                                                    }
+                                                                },
+                                                                "Set_Next_CandidateUPN": {
+                                                                    "type": "SetVariable",
+                                                                    "inputs": {
+                                                                        "name": "CandidateUPN",
+                                                                        "value": "@concat(first(split(variables('UserUPN'), '@')), string(variables('DuplicateCounter')), '@elcarwash.com')"
+                                                                    },
+                                                                    "runAfter": {
+                                                                        "Increment_DuplicateCounter": [
+                                                                            "Succeeded"
+                                                                        ]
+                                                                    }
+                                                                }
+                                                            }
+                                                        },
+                                                        "runAfter": {
+                                                            "Check_UPN": [
+                                                                "Succeeded"
+                                                            ]
+                                                        }
+                                                    }
+                                                },
+                                                "runAfter": {
+                                                    "Reset_UPNAvailable": [
+                                                        "Succeeded"
+                                                    ]
+                                                }
+                                            },
+                                            "Set_Knowledge_FinalUPN": {
+                                                "type": "SetVariable",
+                                                "inputs": {
+                                                    "name": "FinalUPN",
+                                                    "value": "@{variables('CandidateUPN')}"
+                                                },
+                                                "runAfter": {
+                                                    "Until_UPN_is_unique": [
+                                                        "Succeeded"
+                                                    ]
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "runAfter": {
+                                        "New_User": [
+                                            "Succeeded"
+                                        ]
+                                    }
+                                },
+                                "Append_Assigned_UPN": {
+                                    "type": "AppendToArrayVariable",
+                                    "inputs": {
+                                        "name": "AssignedUPNs",
+                                        "value": "@toLower(variables('FinalUPN'))"
+                                    },
+                                    "runAfter": {
+                                        "Frontline_vs_Knowledge_Worker_Check": [
+                                            "Succeeded"
+                                        ]
+                                    }
+                                },
+                                "Append_New_User_Operation": {
+                                    "type": "AppendToArrayVariable",
+                                    "inputs": {
+                                        "name": "ProvisionOperations",
+                                        "value": "@if(contains(createArray('FIELD','DEMOYA'), toUpper(trim(coalesce(item()?['data']?['urn:ietf:params:scim:schemas:extension:elcarwash:1.0:User']?['department_code'], '')))), setProperty(item(), 'data', removeProperty(setProperty(item()?['data'], 'userName', variables('FinalUPN')), 'emails')), setProperty(item(), 'data', setProperty(setProperty(item()?['data'], 'userName', variables('FinalUPN')), 'emails', createArray(json(concat('{\"value\":\"', variables('FinalUPN'), '\",\"type\":\"work\",\"primary\":true}'))))))"
+                                    },
+                                    "runAfter": {
+                                        "Append_Assigned_UPN": [
+                                            "Succeeded"
+                                        ]
+                                    }
+                                },
+                                "Append_New_User_Details": {
+                                    "type": "AppendToArrayVariable",
+                                    "inputs": {
+                                        "name": "NewUsers",
+                                        "value": "@setProperty(item(), 'finalUPN', variables('FinalUPN'))"
+                                    },
+                                    "runAfter": {
+                                        "Append_New_User_Operation": [
+                                            "Succeeded"
+                                        ]
+                                    }
+                                }
+                            }
+                        },
+                        "runAfter": {
+                            "Check_existing_user": [
+                                "Succeeded"
+                            ]
+                        }
+                    }
+                },
+                "runAfter": {
+                    "Filter_Active_Employees": [
+                        "Succeeded"
+                    ]
+                },
+                "runtimeConfiguration": {
+                    "concurrency": {
+                        "repetitions": 1
+                    }
+                }
+            },
+            "For_each_New_User": {
+                "type": "Foreach",
+                "foreach": "@variables('NewUsers')",
+                "actions": {
+                    "Until_User_Created": {
+                        "type": "Until",
+                        "expression": "@greater(length(body('Check_User_Created')?['value']), 0)",
+                        "limit": {
+                            "count": 2,
+                            "timeout": "PT1H"
+                        },
+                        "actions": {
+                            "Wait_1_Minute": {
+                                "type": "Wait",
+                                "inputs": {
+                                    "interval": {
+                                        "count": 1,
+                                        "unit": "Minute"
+                                    }
+                                }
+                            },
+                            "Check_User_Created": {
+                                "type": "Http",
+                                "inputs": {
+                                    "uri": "https://graph.microsoft.com/v1.0/users",
+                                    "method": "GET",
+                                    "queries": {
+                                        "$filter": "userPrincipalName eq '@{replace(items('For_each_New_User')?['finalUPN'], '''', '''''')}'",
+                                        "$select": "id,userPrincipalName"
+                                    },
+                                    "authentication": {
+                                        "type": "ManagedServiceIdentity",
+                                        "audience": "https://graph.microsoft.com"
+                                    }
+                                },
+                                "runAfter": {
+                                    "Wait_1_Minute": [
+                                        "Succeeded"
+                                    ]
+                                },
+                                "runtimeConfiguration": {
+                                    "contentTransfer": {
+                                        "transferMode": "Chunked"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "Is_User_Created": {
+                        "type": "If",
+                        "expression": {
+                            "and": [
+                                {
+                                    "greater": [
+                                        "@length(body('Check_User_Created')?['value'])",
+                                        0
+                                    ]
+                                }
+                            ]
+                        },
+                        "actions": {
+                            "Set_Temp_Password": {
+                                "type": "Http",
+                                "inputs": {
+                                    "uri": "https://graph.microsoft.com/v1.0/users/@{first(body('Check_User_Created')?['value'])?['id']}",
+                                    "method": "PATCH",
+                                    "headers": {
+                                        "Content-Type": "application/json"
+                                    },
+                                    "body": {
+                                        "passwordProfile": {
+                                            "password": "@{outputs('GenerateTempPassword')}",
+                                            "forceChangePasswordNextSignIn": true
+                                        }
+                                    },
+                                    "authentication": {
+                                        "type": "ManagedServiceIdentity",
+                                        "audience": "https://graph.microsoft.com"
+                                    }
+                                },
+                                "runAfter": {
+                                    "GenerateTempPassword": [
+                                        "Succeeded"
+                                    ]
+                                },
+                                "runtimeConfiguration": {
+                                    "contentTransfer": {
+                                        "transferMode": "Chunked"
+                                    },
+                                    "secureData": {
+                                        "properties": [
+                                            "inputs"
+                                        ]
+                                    }
+                                }
+                            },
+                            "Get_Manager": {
+                                "type": "Http",
+                                "inputs": {
+                                    "uri": "https://graph.microsoft.com/v1.0/users",
+                                    "method": "GET",
+                                    "queries": {
+                                        "$filter": "employeeId eq '@{items('For_each_New_User')?['data']?['urn:ietf:params:scim:schemas:extension:elcarwash:1.0:User']?['supervisor_primary_code']}'",
+                                        "$select": "id,displayName,mail,userPrincipalName"
+                                    },
+                                    "authentication": {
+                                        "type": "ManagedServiceIdentity",
+                                        "audience": "https://graph.microsoft.com"
+                                    }
+                                },
+                                "runAfter": {
+                                    "Set_Temp_Password": [
+                                        "Succeeded"
+                                    ]
+                                },
+                                "runtimeConfiguration": {
+                                    "contentTransfer": {
+                                        "transferMode": "Chunked"
+                                    }
+                                }
+                            },
+                            "Compose": {
+                                "type": "Compose",
+                                "inputs": "@first(body('Get_Manager')?['value'])?['mail']",
+                                "runAfter": {
+                                    "Get_Manager": [
+                                        "Succeeded"
+                                    ]
+                                }
+                            },
+                            "send_email_to_manager": {
+                                "type": "Http",
+                                "inputs": {
+                                    "uri": "https://graph.microsoft.com/v1.0/users/noreply@elcarwash.com/sendMail",
+                                    "method": "POST",
+                                    "headers": {
+                                        "Content-Type": "application/json"
+                                    },
+                                    "body": {
+                                        "message": {
+                                            "subject": "New Employee Onboarded in Microsoft Entra ID - @{items('For_each_New_User')?['data']?['urn:ietf:params:scim:schemas:extension:elcarwash:1.0:User']?['firstname']} @{items('For_each_New_User')?['data']?['urn:ietf:params:scim:schemas:extension:elcarwash:1.0:User']?['lastname']}",
+                                            "body": {
+                                                "contentType": "HTML",
+                                                "content": "<p>Hello @{outputs('Compose')},</p><p>A new employee has been successfully onboarded to <strong>Microsoft Entra ID</strong> and has been assigned to you as their reporting manager.</p><h3>Employee Information</h3><table border='1' cellpadding='6' cellspacing='0' style='border-collapse:collapse;'><tr><th>Attribute</th><th>Value</th></tr><tr><td>Employee ID (Paycom ID)</td><td>@{items('For_each_New_User')?['data']?['externalId']}</td></tr><tr><td>Employee Name</td><td>@{items('For_each_New_User')?['data']?['urn:ietf:params:scim:schemas:extension:elcarwash:1.0:User']?['firstname']} @{items('For_each_New_User')?['data']?['urn:ietf:params:scim:schemas:extension:elcarwash:1.0:User']?['lastname']}</td></tr><tr><td>Position Title</td><td>@{items('For_each_New_User')?['data']?['urn:ietf:params:scim:schemas:extension:elcarwash:1.0:User']?['position_title']}</td></tr><tr><td>User Principal Name (UPN)</td><td>@{items('For_each_New_User')?['finalUPN']}</td></tr><tr><td>Email Address</td><td>@{if(contains(createArray('FIELD','DEMOYA'), toUpper(trim(coalesce(items('For_each_New_User')?['data']?['urn:ietf:params:scim:schemas:extension:elcarwash:1.0:User']?['department_code'], '')))), 'Not applicable (Frontline worker)', items('For_each_New_User')?['finalUPN'])}</td></tr><tr><td>Temporary Password</td><td>@{outputs('GenerateTempPassword')}</td></tr></table><h3>Action Required</h3><p>Please coordinate with your team member and securely share the temporary password listed above.</p><p>For security purposes, the employee will be required to change their password upon first sign-in.</p><h3>Employee Sign-In Instructions</h3><ol><li>Navigate to https://myaccount.microsoft.com</li><li>Sign in using UPN: @{items('For_each_New_User')?['finalUPN']}</li><li>Enter the temporary password</li><li>Change password when prompted</li><li>Access assigned applications</li></ol><h3>Access Provisioning</h3><p>Based on the employee's position code and birthright access policies, access to applicable downstream applications will be provisioned automatically.</p><p>If any employee information is incorrect or assistance is required, please contact the IAM Team.</p><br/><p>Regards,<br/><strong>IAM Entra Automation Service</strong><br/><strong>Identity & Access Management (IAM) Team</strong></p>"
+                                            },
+                                            "toRecipients": [
+                                                {
+                                                    "emailAddress": {
+                                                        "address": "hkaza@elcarwash.com"
+                                                    }
+                                                }
+                                            ]
+                                        },
+                                        "saveToSentItems": true
+                                    },
+                                    "authentication": {
+                                        "type": "ManagedServiceIdentity",
+                                        "audience": "https://graph.microsoft.com"
+                                    }
+                                },
+                                "runAfter": {
+                                    "Compose": [
+                                        "Succeeded"
+                                    ]
+                                },
+                                "runtimeConfiguration": {
+                                    "contentTransfer": {
+                                        "transferMode": "Chunked"
+                                    },
+                                    "secureData": {
+                                        "properties": [
+                                            "inputs"
+                                        ]
+                                    }
+                                }
+                            },
+                            "GenerateTempPassword": {
+                                "type": "Compose",
+                                "inputs": "@concat(\n    'Welcome!',\n    substring(guid(),0,10),\n    '!'\n)",
+                                "runtimeConfiguration": {
+                                    "secureData": {
+                                        "properties": [
+                                            "inputs"
+                                        ]
+                                    }
+                                }
+                            }
+                        },
+                        "else": {
+                            "actions": {
+                                "Alert_User_Not_Created": {
+                                    "type": "Http",
+                                    "inputs": {
+                                        "uri": "https://graph.microsoft.com/v1.0/users/noreply@elcarwash.com/sendMail",
+                                        "method": "POST",
+                                        "headers": {
+                                            "Content-Type": "application/json"
+                                        },
+                                        "body": {
+                                            "message": {
+                                                "subject": "Provisioning check: account not found - @{items('For_each_New_User')?['finalUPN']}",
+                                                "body": {
+                                                    "contentType": "HTML",
+                                                    "content": "<p>The account <b>@{items('For_each_New_User')?['finalUPN']}</b> (Employee ID @{items('For_each_New_User')?['data']?['externalId']}) was not found in Entra ID within 60 minutes of upload. No password was set and no manager email was sent. Please check the provisioning logs.</p>"
+                                                },
+                                                "toRecipients": [
+                                                    {
+                                                        "emailAddress": {
+                                                            "address": "hkaza@elcarwash.com"
+                                                        }
+                                                    }
+                                                ]
+                                            }
+                                        },
+                                        "authentication": {
+                                            "type": "ManagedServiceIdentity",
+                                            "audience": "https://graph.microsoft.com"
+                                        }
+                                    },
+                                    "runtimeConfiguration": {
+                                        "contentTransfer": {
+                                            "transferMode": "Chunked"
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        "runAfter": {
+                            "Until_User_Created": [
+                                "Succeeded",
+                                "Failed",
+                                "TimedOut"
+                            ]
+                        }
+                    }
+                },
+                "runAfter": {
+                    "Provision_User_Details": [
+                        "Succeeded"
+                    ]
+                }
+            },
+            "Filter_Active_Employees": {
+                "type": "Query",
+                "description": "Only Paycom employee_status A (Active) is created/updated in Entra ID",
+                "inputs": {
+                    "from": "@outputs('Compose_Users')?['Operations']",
+                    "where": "@equals(toUpper(trim(coalesce(item()?['data']?['urn:ietf:params:scim:schemas:extension:elcarwash:1.0:User']?['employee_status'], ''))), 'A')"
+                },
+                "runAfter": {
+                    "Initialize_Global_Variables_": [
+                        "Succeeded"
+                    ]
+                }
+            },
+            "Filter_Terminated_Employees": {
+                "type": "Query",
+                "description": "Paycom employee_status T (Terminated) - disable the Entra ID account",
+                "inputs": {
+                    "from": "@outputs('Compose_Users')?['Operations']",
+                    "where": "@equals(toUpper(trim(coalesce(item()?['data']?['urn:ietf:params:scim:schemas:extension:elcarwash:1.0:User']?['employee_status'], ''))), 'T')"
+                },
+                "runAfter": {
+                    "Initialize_Global_Variables_": [
+                        "Succeeded"
+                    ]
+                }
+            },
+            "For_each_Terminated_User": {
+                "type": "Foreach",
+                "foreach": "@body('Filter_Terminated_Employees')",
+                "actions": {
+                    "Find_Terminated_User": {
+                        "type": "Http",
+                        "inputs": {
+                            "uri": "https://graph.microsoft.com/v1.0/users",
+                            "method": "GET",
+                            "queries": {
+                                "$filter": "employeeId eq '@{items('For_each_Terminated_User')?['data']?['externalId']}'",
+                                "$select": "id,userPrincipalName,displayName,accountEnabled,employeeId"
+                            },
+                            "authentication": {
+                                "type": "ManagedServiceIdentity",
+                                "audience": "https://graph.microsoft.com"
+                            }
+                        },
+                        "runtimeConfiguration": {
+                            "contentTransfer": {
+                                "transferMode": "Chunked"
+                            }
+                        }
+                    },
+                    "Is_Account_Enabled": {
+                        "type": "If",
+                        "description": "Disable only if the account exists and is currently enabled",
+                        "expression": {
+                            "and": [
+                                {
+                                    "greater": [
+                                        "@length(body('Find_Terminated_User')?['value'])",
+                                        0
+                                    ]
+                                },
+                                {
+                                    "equals": [
+                                        "@first(body('Find_Terminated_User')?['value'])?['accountEnabled']",
+                                        true
+                                    ]
+                                }
+                            ]
+                        },
+                        "actions": {
+                            "Disable_EntraID_Account": {
+                                "type": "Http",
+                                "inputs": {
+                                    "uri": "https://graph.microsoft.com/v1.0/users/@{first(body('Find_Terminated_User')?['value'])?['id']}",
+                                    "method": "PATCH",
+                                    "headers": {
+                                        "Content-Type": "application/json"
+                                    },
+                                    "body": {
+                                        "accountEnabled": false
+                                    },
+                                    "authentication": {
+                                        "type": "ManagedServiceIdentity",
+                                        "audience": "https://graph.microsoft.com"
+                                    }
+                                },
+                                "runtimeConfiguration": {
+                                    "contentTransfer": {
+                                        "transferMode": "Chunked"
+                                    }
+                                }
+                            },
+                            "Revoke_SignIn_Sessions": {
+                                "type": "Http",
+                                "inputs": {
+                                    "uri": "https://graph.microsoft.com/v1.0/users/@{first(body('Find_Terminated_User')?['value'])?['id']}/revokeSignInSessions",
+                                    "method": "POST",
+                                    "authentication": {
+                                        "type": "ManagedServiceIdentity",
+                                        "audience": "https://graph.microsoft.com"
+                                    }
+                                },
+                                "runAfter": {
+                                    "Disable_EntraID_Account": [
+                                        "Succeeded"
+                                    ]
+                                },
+                                "runtimeConfiguration": {
+                                    "contentTransfer": {
+                                        "transferMode": "Chunked"
+                                    }
+                                }
+                            },
+                            "Notify_Account_Disabled": {
+                                "type": "Http",
+                                "inputs": {
+                                    "uri": "https://graph.microsoft.com/v1.0/users/noreply@elcarwash.com/sendMail",
+                                    "method": "POST",
+                                    "headers": {
+                                        "Content-Type": "application/json"
+                                    },
+                                    "body": {
+                                        "message": {
+                                            "subject": "Terminated employee - Entra ID account disabled - @{first(body('Find_Terminated_User')?['value'])?['userPrincipalName']}",
+                                            "body": {
+                                                "contentType": "HTML",
+                                                "content": "<p>The following account was disabled because the employee is <b>Terminated</b> in Paycom.</p><table border='1' cellpadding='6' cellspacing='0' style='border-collapse:collapse;'><tr><th>Attribute</th><th>Value</th></tr><tr><td>Employee ID (Paycom ID)</td><td>@{items('For_each_Terminated_User')?['data']?['externalId']}</td></tr><tr><td>Display Name</td><td>@{first(body('Find_Terminated_User')?['value'])?['displayName']}</td></tr><tr><td>User Principal Name (UPN)</td><td>@{first(body('Find_Terminated_User')?['value'])?['userPrincipalName']}</td></tr><tr><td>Termination Date</td><td>@{items('For_each_Terminated_User')?['data']?['urn:ietf:params:scim:schemas:extension:elcarwash:1.0:User']?['termination_date']}</td></tr></table><p>Sign-in sessions have been revoked.</p><p>Regards,<br/><strong>IAM Entra Automation Service</strong></p>"
+                                            },
+                                            "toRecipients": [
+                                                {
+                                                    "emailAddress": {
+                                                        "address": "hkaza@elcarwash.com"
+                                                    }
+                                                }
+                                            ]
+                                        },
+                                        "saveToSentItems": true
+                                    },
+                                    "authentication": {
+                                        "type": "ManagedServiceIdentity",
+                                        "audience": "https://graph.microsoft.com"
+                                    }
+                                },
+                                "runAfter": {
+                                    "Revoke_SignIn_Sessions": [
+                                        "Succeeded",
+                                        "Failed"
+                                    ]
+                                },
+                                "runtimeConfiguration": {
+                                    "contentTransfer": {
+                                        "transferMode": "Chunked"
+                                    }
+                                }
+                            }
+                        },
+                        "else": {
+                            "actions": {
+                                "Skip_Not_Found_Or_Already_Disabled": {
+                                    "type": "Compose",
+                                    "inputs": "@concat('No action for employee ', items('For_each_Terminated_User')?['data']?['externalId'], if(equals(length(body('Find_Terminated_User')?['value']), 0), ' - account not found in Entra ID', ' - account already disabled'))"
+                                }
+                            }
+                        },
+                        "runAfter": {
+                            "Find_Terminated_User": [
+                                "Succeeded"
+                            ]
+                        }
+                    }
+                },
+                "runAfter": {
+                    "Filter_Terminated_Employees": [
+                        "Succeeded"
+                    ]
+                },
+                "runtimeConfiguration": {
+                    "concurrency": {
+                        "repetitions": 1
+                    }
+                }
+            }
+        },
+        "outputs": {},
+        "parameters": {
+            "$connections": {
+                "type": "Object",
+                "defaultValue": {}
+            }
+        }
+    },
+    "parameters": {
+        "$connections": {
+            "type": "Object",
+            "value": {}
+        }
+    }
+}
